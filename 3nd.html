@@ -1,0 +1,451 @@
+# Improved Cinematic Rabbit vs Tortoise 3D Animation
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cinematic Rabbit vs Tortoise</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      overflow: hidden;
+      background: linear-gradient(to bottom, #6ec6ff, #dff7ff);
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    .title {
+      position: absolute;
+      top: 20px;
+      width: 100%;
+      text-align: center;
+      color: white;
+      font-size: 34px;
+      letter-spacing: 5px;
+      text-shadow:
+        0 0 10px black,
+        0 0 25px black;
+      z-index: 10;
+      font-weight: bold;
+    }
+
+    .info {
+      position: absolute;
+      bottom: 20px;
+      width: 100%;
+      text-align: center;
+      color: white;
+      font-size: 18px;
+      text-shadow: 0 0 10px black;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="title">Rabbit vs Tortoise Race</div>
+<div class="info">3D Cinematic Animation</div>
+
+<script type="module">
+
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js";
+
+// ============================
+// SCENE
+// ============================
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xbfe9ff, 40, 140);
+
+const camera = new THREE.PerspectiveCamera(
+  60,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  1000
+);
+
+camera.position.set(-15, 8, 25);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.setPixelRatio(window.devicePixelRatio);
+
+document.body.appendChild(renderer.domElement);
+
+// ============================
+// LIGHTING
+// ============================
+
+const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+scene.add(ambient);
+
+const sunlight = new THREE.DirectionalLight(0xffffff, 1.5);
+sunlight.position.set(30, 50, 20);
+sunlight.castShadow = true;
+scene.add(sunlight);
+
+// ============================
+// GROUND
+// ============================
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(400, 100),
+  new THREE.MeshStandardMaterial({
+    color: 0x3fa34d
+  })
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ============================
+// ROAD
+// ============================
+
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(400, 10),
+  new THREE.MeshStandardMaterial({
+    color: 0x333333
+  })
+);
+
+road.rotation.x = -Math.PI / 2;
+road.position.y = 0.01;
+scene.add(road);
+
+// Road lines
+for (let i = -180; i < 180; i += 12) {
+  const line = new THREE.Mesh(
+    new THREE.BoxGeometry(5, 0.05, 0.3),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+
+  line.position.set(i, 0.03, 0);
+  scene.add(line);
+}
+
+// ============================
+// TREES
+// ============================
+
+function createTree(x, z) {
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3, 0.5, 3),
+    new THREE.MeshStandardMaterial({
+      color: 0x8b4513
+    })
+  );
+
+  trunk.position.set(x, 1.5, z);
+  trunk.castShadow = true;
+  scene.add(trunk);
+
+  const leaves = new THREE.Mesh(
+    new THREE.SphereGeometry(1.8, 32, 32),
+    new THREE.MeshStandardMaterial({
+      color: 0x1f8b24
+    })
+  );
+
+  leaves.position.set(x, 4, z);
+  leaves.castShadow = true;
+  scene.add(leaves);
+}
+
+for (let i = -180; i < 180; i += 12) {
+  createTree(i, -12);
+  createTree(i, 12);
+}
+
+// ============================
+// CLOUDS
+// ============================
+
+function createCloud(x, y, z) {
+  const cloud = new THREE.Group();
+
+  for (let i = 0; i < 5; i++) {
+    const part = new THREE.Mesh(
+      new THREE.SphereGeometry(1.5, 32, 32),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff
+      })
+    );
+
+    part.position.x = i * 1.3;
+    cloud.add(part);
+  }
+
+  cloud.position.set(x, y, z);
+  scene.add(cloud);
+
+  return cloud;
+}
+
+const cloud1 = createCloud(-40, 18, -25);
+const cloud2 = createCloud(20, 22, -35);
+const cloud3 = createCloud(80, 16, -30);
+
+// ============================
+// RABBIT
+// ============================
+
+const rabbit = new THREE.Group();
+
+const rabbitBody = new THREE.Mesh(
+  new THREE.SphereGeometry(1.2, 32, 32),
+  new THREE.MeshStandardMaterial({
+    color: 0xffffff
+  })
+);
+
+rabbitBody.scale.set(1.6, 1, 1);
+rabbitBody.castShadow = true;
+rabbit.add(rabbitBody);
+
+const rabbitHead = new THREE.Mesh(
+  new THREE.SphereGeometry(0.7, 32, 32),
+  new THREE.MeshStandardMaterial({
+    color: 0xffffff
+  })
+);
+
+rabbitHead.position.set(1.7, 0.5, 0);
+rabbit.add(rabbitHead);
+
+// Rabbit ears
+for (let i = -1; i <= 1; i += 2) {
+  const ear = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, 1.4, 0.2),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff
+    })
+  );
+
+  ear.position.set(1.7, 1.5, i * 0.25);
+  rabbit.add(ear);
+}
+
+// Rabbit legs
+for (let i = -1; i <= 1; i += 2) {
+  const leg = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.12, 0.8),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff
+    })
+  );
+
+  leg.position.set(i * 0.5, -0.9, 0.4);
+  rabbit.add(leg);
+
+  const leg2 = leg.clone();
+  leg2.position.z = -0.4;
+  rabbit.add(leg2);
+}
+
+rabbit.position.set(-60, 1.5, 2);
+scene.add(rabbit);
+
+// ============================
+// TORTOISE
+// ============================
+
+const tortoise = new THREE.Group();
+
+const shell = new THREE.Mesh(
+  new THREE.SphereGeometry(1.2, 32, 32),
+  new THREE.MeshStandardMaterial({
+    color: 0x4b6f2a
+  })
+);
+
+shell.scale.set(1.6, 1, 1.2);
+shell.castShadow = true;
+tortoise.add(shell);
+
+const tortoiseHead = new THREE.Mesh(
+  new THREE.SphereGeometry(0.4, 32, 32),
+  new THREE.MeshStandardMaterial({
+    color: 0x89a84f
+  })
+);
+
+
+tortoiseHead.position.set(1.8, 0, 0);
+tortoise.add(tortoiseHead);
+
+// Legs
+for (let i = -1; i <= 1; i += 2) {
+  const leg = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.15, 0.15, 0.6),
+    new THREE.MeshStandardMaterial({
+      color: 0x89a84f
+    })
+  );
+
+  leg.position.set(i * 0.7, -0.7, 0.5);
+  tortoise.add(leg);
+
+  const leg2 = leg.clone();
+  leg2.position.z = -0.5;
+  tortoise.add(leg2);
+}
+
+
+tortoise.position.set(-60, 1, -2);
+scene.add(tortoise);
+
+// ============================
+// FINISH LINE
+// ============================
+
+const finish = new THREE.Mesh(
+  new THREE.BoxGeometry(0.5, 6, 10),
+  new THREE.MeshStandardMaterial({
+    color: 0xffffff
+  })
+);
+
+finish.position.set(120, 3, 0);
+scene.add(finish);
+
+// ============================
+// PARTICLES
+// ============================
+
+const particleGeometry = new THREE.BufferGeometry();
+const particleCount = 1500;
+const positions = [];
+
+for (let i = 0; i < particleCount; i++) {
+  positions.push(
+    (Math.random() - 0.5) * 300,
+    Math.random() * 80,
+    (Math.random() - 0.5) * 300
+  );
+}
+
+particleGeometry.setAttribute(
+  'position',
+  new THREE.Float32BufferAttribute(positions, 3)
+);
+
+const particleMaterial = new THREE.PointsMaterial({
+  color: 0xffffff,
+  size: 0.2
+});
+
+const particles = new THREE.Points(
+  particleGeometry,
+  particleMaterial
+);
+
+scene.add(particles);
+
+// ============================
+// ANIMATION
+// ============================
+
+let rabbitSleeping = false;
+let rabbitWakeUp = false;
+
+function animate() {
+
+  requestAnimationFrame(animate);
+
+  // Clouds movement
+  cloud1.position.x += 0.01;
+  cloud2.position.x += 0.015;
+  cloud3.position.x += 0.008;
+
+  // Rabbit movement
+  if (!rabbitSleeping) {
+
+    rabbit.position.x += 0.35;
+
+    rabbit.position.y =
+      1.5 + Math.sin(Date.now() * 0.02) * 0.3;
+
+    rabbit.rotation.z =
+      Math.sin(Date.now() * 0.02) * 0.05;
+  }
+
+  // Rabbit sleeps
+  if (rabbit.position.x > 10 && !rabbitWakeUp) {
+    rabbitSleeping = true;
+
+    rabbit.rotation.z = Math.PI / 2;
+  }
+
+  // Tortoise keeps moving
+  tortoise.position.x += 0.12;
+
+  tortoise.position.y =
+    1 + Math.sin(Date.now() * 0.01) * 0.05;
+
+  tortoise.rotation.y += 0.03;
+
+  // Rabbit wakes up
+  if (tortoise.position.x > 70) {
+
+    rabbitWakeUp = true;
+    rabbitSleeping = false;
+
+    rabbit.rotation.z = 0;
+
+    rabbit.position.x += 0.5;
+  }
+
+  // Camera cinematic movement
+  camera.position.x = tortoise.position.x - 15;
+  camera.position.y = 8 + Math.sin(Date.now() * 0.001) * 1;
+
+  camera.lookAt(
+    tortoise.position.x + 10,
+    2,
+    0
+  );
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// ============================
+// RESIZE
+// ============================
+
+window.addEventListener('resize', () => {
+
+  camera.aspect =
+    window.innerWidth / window.innerHeight;
+
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+});
+
+</script>
+
+</body>
+</html>
+```

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cinematic Heartbeat Animation</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+    }
+
+    body{
+      overflow:hidden;
+      background:#000;
+      font-family:Arial, sans-serif;
+    }
+
+    canvas{
+      display:block;
+    }
+
+    .title{
+      position:absolute;
+      top:20px;
+      width:100%;
+      text-align:center;
+      color:#ff4d4d;
+      font-size:28px;
+      letter-spacing:4px;
+      text-transform:uppercase;
+      text-shadow:
+        0 0 10px #ff0000,
+        0 0 20px #ff0000,
+        0 0 40px #ff0000;
+      z-index:10;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="title">Heartbeat Pulse</div>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js";
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x000000, 8, 30);
+
+const camera = new THREE.PerspectiveCamera(
+  60,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
+);
+
+camera.position.set(0, 0, 10);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias:true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+
+
+// ======================
+// LIGHTING
+// ======================
+
+const ambient = new THREE.AmbientLight(0x330000, 1.2);
+scene.add(ambient);
+
+const redLight = new THREE.PointLight(0xff0000, 8, 40);
+redLight.position.set(0, 0, 5);
+scene.add(redLight);
+
+const backLight = new THREE.PointLight(0xff4444, 4, 30);
+backLight.position.set(0, 4, -5);
+scene.add(backLight);
+
+
+
+// ======================
+// HEART CORE
+// ======================
+
+const heartGeometry = new THREE.SphereGeometry(1.5, 64, 64);
+
+const heartMaterial = new THREE.MeshStandardMaterial({
+  color:0xaa0000,
+  emissive:0xff0000,
+  emissiveIntensity:2,
+  metalness:0.2,
+  roughness:0.3
+});
+
+const heart = new THREE.Mesh(heartGeometry, heartMaterial);
+scene.add(heart);
+
+
+
+// ======================
+// GLOW RING
+// ======================
+
+const ringGeometry = new THREE.TorusGeometry(2.2, 0.08, 32, 100);
+
+const ringMaterial = new THREE.MeshBasicMaterial({
+  color:0xff2222
+});
+
+const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+ring.rotation.x = Math.PI / 2;
+scene.add(ring);
+
+
+
+// ======================
+// PARTICLES
+// ======================
+
+const particleCount = 2000;
+
+const particlesGeometry = new THREE.BufferGeometry();
+
+const positions = [];
+
+for(let i=0;i<particleCount;i++){
+
+  positions.push(
+    (Math.random()-0.5)*40,
+    (Math.random()-0.5)*40,
+    (Math.random()-0.5)*40
+  );
+}
+
+particlesGeometry.setAttribute(
+  "position",
+  new THREE.Float32BufferAttribute(positions,3)
+);
+
+const particlesMaterial = new THREE.PointsMaterial({
+  color:0xff4444,
+  size:0.05,
+  transparent:true,
+  opacity:0.9
+});
+
+const particles = new THREE.Points(
+  particlesGeometry,
+  particlesMaterial
+);
+
+scene.add(particles);
+
+
+
+// ======================
+// CAMERA MOTION
+// ======================
+
+let clock = new THREE.Clock();
+
+function animate(){
+
+  requestAnimationFrame(animate);
+
+  let time = clock.getElapsedTime();
+
+  // HEARTBEAT EFFECT
+  let pulse = 1 + Math.sin(time * 4) * 0.12;
+
+  heart.scale.set(pulse, pulse, pulse);
+
+  heart.material.emissiveIntensity =
+    2 + Math.sin(time * 4) * 1.5;
+
+  ring.scale.set(
+    pulse * 1.2,
+    pulse * 1.2,
+    pulse * 1.2
+  );
+
+  ring.material.opacity = 0.8;
+
+  // PARTICLE MOVEMENT
+  particles.rotation.y += 0.0008;
+  particles.rotation.x += 0.0003;
+
+  // SMOOTH CAMERA MOVEMENT
+  camera.position.x = Math.sin(time * 0.4) * 1.5;
+  camera.position.y = Math.cos(time * 0.3) * 0.8;
+
+  camera.lookAt(0,0,0);
+
+  renderer.render(scene,camera);
+}
+
+animate();
+
+
+
+// ======================
+// RESIZE
+// ======================
+
+window.addEventListener("resize", ()=>{
+
+  camera.aspect =
+    window.innerWidth / window.innerHeight;
+
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+});
+</script>
+
+</body>
+</html>
